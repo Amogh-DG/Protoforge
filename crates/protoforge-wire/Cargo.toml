@@ -1,0 +1,10 @@
+[package]
+name = "protoforge-wire"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+crc32fast.workspace = true
+serde.workspace = true
+thiserror.workspace = true

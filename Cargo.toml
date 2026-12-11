@@ -13,8 +13,6 @@ members = [
 version = "0.3.0"
 edition = "2021"
 license = "MIT"
-authors = ["ProtoForge VTU Mini-Project Team"]
-repository = "https://local/protoforge"
 
 [workspace.dependencies]
 tokio = { version = "1.43", features = ["full"] }

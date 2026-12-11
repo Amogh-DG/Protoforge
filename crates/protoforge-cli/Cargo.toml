@@ -1,0 +1,18 @@
+[package]
+name = "protoforge-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+protoforge-wire = { path = "../protoforge-wire" }
+protoforge-core = { path = "../protoforge-core" }
+protoforge-netem = { path = "../protoforge-netem" }
+protoforge-lab = { path = "../protoforge-lab" }
+protoforge-ui = { path = "../protoforge-ui" }
+clap.workspace = true
+tokio.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+thiserror.workspace = true
