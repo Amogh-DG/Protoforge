@@ -1,0 +1,20 @@
+﻿[
+  {
+    "protocol": "Standard TCP",
+    "bytes_total": 65536,
+    "bytes_received": 65536,
+    "duration_s": 0.0045608,
+    "goodput_kbps": 114955.27100508682,
+    "delivery_ratio_pct": 100.0,
+    "integrity_verified": true
+  },
+  {
+    "protocol": "Raw UDP (unreliable)",
+    "bytes_total": 65536,
+    "bytes_received": 65536,
+    "duration_s": 0.03112579999999998,
+    "goodput_kbps": 16844.1614352081,
+    "delivery_ratio_pct": 100.0,
+    "integrity_verified": true
+  }
+]
