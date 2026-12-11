@@ -248,7 +248,7 @@ async fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             println!("{}: {:.1} kbps, {:.3}s, delivery={:.1}%, integrity={}", udp.protocol, udp.goodput_kbps, udp.duration_s, udp.delivery_ratio_pct, udp.integrity_verified);
         }
         Commands::Gui => {
-            println!("Launching ProtoForge GUI (wire up in Stage 6)...");
+            protoforge_ui::run_gui().map_err(|e| format!("GUI error: {e}"))?;
         }
     }
     Ok(())
