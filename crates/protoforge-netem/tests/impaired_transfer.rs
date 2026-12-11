@@ -6,11 +6,7 @@ use protoforge_wire::PacketFlags;
 use std::sync::Arc;
 use tokio::net::UdpSocket;
 
-async fn test_under_impairment(
-    mode: ReliabilityMode,
-    cc_enabled: bool,
-    imp: DirectionImpairment,
-) {
+async fn test_under_impairment(mode: ReliabilityMode, cc_enabled: bool, imp: DirectionImpairment) {
     let rx_sock = UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let rx_addr = rx_sock.local_addr().unwrap();
 
@@ -94,7 +90,10 @@ async fn test_under_impairment(
     let _ = relay_task.await;
 
     assert!(stats.success);
-    assert!(stats.retransmissions > 0, "expected retransmissions under loss/corruption");
+    assert!(
+        stats.retransmissions > 0,
+        "expected retransmissions under loss/corruption"
+    );
     assert_eq!(received, expected);
 }
 

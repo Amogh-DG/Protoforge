@@ -5,7 +5,9 @@ mod theme;
 mod views;
 
 use crate::engine::LabEngine;
-use crate::theme::{apply_protoforge_theme, BG, DIM, EMBER, GREEN, HAIRLINE, PANEL, RED, TEXT, YELLOW};
+use crate::theme::{
+    apply_protoforge_theme, BG, DIM, EMBER, GREEN, HAIRLINE, PANEL, RED, TEXT, YELLOW,
+};
 use crate::views::{
     render_benchmarks_view, render_lab_view, render_metrics_view, render_packet_inspector,
     render_packets_view, render_spec_view, render_transfer_view, BenchMetric, NavTab, PacketFilter,
@@ -81,11 +83,20 @@ impl eframe::App for ProtoForgeApp {
 
         // Top Bar
         egui::TopBottomPanel::top("top_bar")
-            .frame(egui::Frame::none().fill(PANEL).stroke(Stroke::new(1.0_f32, HAIRLINE)).inner_margin(egui::Margin::symmetric(12.0, 6.0)))
+            .frame(
+                egui::Frame::none()
+                    .fill(PANEL)
+                    .stroke(Stroke::new(1.0_f32, HAIRLINE))
+                    .inner_margin(egui::Margin::symmetric(12.0, 6.0)),
+            )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("▶ PROTOFORGE 0.3.0").color(EMBER).strong());
-                    ui.label(RichText::new("|  SESSION udp-lab-001").color(DIM).size(11.0));
+                    ui.label(
+                        RichText::new("|  SESSION udp-lab-001")
+                            .color(DIM)
+                            .size(11.0),
+                    );
                     ui.add_space(20.0);
                     ui.add(
                         egui::TextEdit::singleline(&mut self.search_query)
@@ -100,7 +111,12 @@ impl eframe::App for ProtoForgeApp {
                         } else {
                             (self.engine.state.label(), DIM)
                         };
-                        ui.label(RichText::new(format!("■ {lbl}")).size(11.0).color(col).strong());
+                        ui.label(
+                            RichText::new(format!("■ {lbl}"))
+                                .size(11.0)
+                                .color(col)
+                                .strong(),
+                        );
                     });
                 });
             });
@@ -144,7 +160,12 @@ impl eframe::App for ProtoForgeApp {
         egui::SidePanel::left("nav_rail")
             .exact_width(54.0)
             .resizable(false)
-            .frame(egui::Frame::none().fill(PANEL).stroke(Stroke::new(1.0_f32, HAIRLINE)).inner_margin(egui::Margin::same(4.0)))
+            .frame(
+                egui::Frame::none()
+                    .fill(PANEL)
+                    .stroke(Stroke::new(1.0_f32, HAIRLINE))
+                    .inner_margin(egui::Margin::same(4.0)),
+            )
             .show(ctx, |ui| {
                 ui.vertical_centered(|ui| {
                     for (icon, tab, tip) in [
@@ -174,10 +195,20 @@ impl eframe::App for ProtoForgeApp {
         egui::SidePanel::left("config_sidebar")
             .default_width(256.0)
             .resizable(false)
-            .frame(egui::Frame::none().fill(PANEL).stroke(Stroke::new(1.0_f32, HAIRLINE)).inner_margin(egui::Margin::same(10.0)))
+            .frame(
+                egui::Frame::none()
+                    .fill(PANEL)
+                    .stroke(Stroke::new(1.0_f32, HAIRLINE))
+                    .inner_margin(egui::Margin::same(10.0)),
+            )
             .show(ctx, |ui| {
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    ui.label(RichText::new("CONFIGURATION").size(11.0).color(TEXT).strong());
+                    ui.label(
+                        RichText::new("CONFIGURATION")
+                            .size(11.0)
+                            .color(TEXT)
+                            .strong(),
+                    );
                     ui.separator();
 
                     ui.label(RichText::new("TRANSPORT PROTOCOL").size(10.0).color(EMBER));
@@ -196,9 +227,18 @@ impl eframe::App for ProtoForgeApp {
                     ui.add_space(4.0);
                     ui.add(egui::Slider::new(&mut self.t_cfg.window_size, 1..=32).text("WINDOW N"));
                     ui.checkbox(&mut self.t_cfg.flow_control_enabled, "Flow control (rwnd)");
-                    ui.checkbox(&mut self.t_cfg.congestion_control_enabled, "Congestion control (Reno)");
-                    ui.add(egui::Slider::new(&mut self.t_cfg.rx_buffer_capacity, 4..=64).text("RX BUF"));
-                    ui.add(egui::Slider::new(&mut self.t_cfg.rx_app_read_rate_pps, 0..=1000).text("RX RATE"));
+                    ui.checkbox(
+                        &mut self.t_cfg.congestion_control_enabled,
+                        "Congestion control (Reno)",
+                    );
+                    ui.add(
+                        egui::Slider::new(&mut self.t_cfg.rx_buffer_capacity, 4..=64)
+                            .text("RX BUF"),
+                    );
+                    ui.add(
+                        egui::Slider::new(&mut self.t_cfg.rx_app_read_rate_pps, 0..=1000)
+                            .text("RX RATE"),
+                    );
 
                     ui.add_space(8.0);
                     ui.label(RichText::new("NETWORK IMPAIRMENT").size(10.0).color(EMBER));
@@ -217,26 +257,48 @@ impl eframe::App for ProtoForgeApp {
                                 .selectable_label(self.netem_cfg.preset == preset, preset.label())
                                 .clicked()
                             {
-                                self.netem_cfg = NetemConfig::from_preset(preset, self.netem_cfg.seed);
+                                self.netem_cfg =
+                                    NetemConfig::from_preset(preset, self.netem_cfg.seed);
                             }
                         }
                     });
 
                     let mut changed = false;
                     changed |= ui
-                        .add(egui::Slider::new(&mut self.netem_cfg.forward.loss_pct, 0.0..=50.0).text("LOSS %"))
+                        .add(
+                            egui::Slider::new(&mut self.netem_cfg.forward.loss_pct, 0.0..=50.0)
+                                .text("LOSS %"),
+                        )
                         .changed();
                     changed |= ui
-                        .add(egui::Slider::new(&mut self.netem_cfg.forward.latency_ms, 0.0..=300.0).text("LAT ms"))
+                        .add(
+                            egui::Slider::new(&mut self.netem_cfg.forward.latency_ms, 0.0..=300.0)
+                                .text("LAT ms"),
+                        )
                         .changed();
                     changed |= ui
-                        .add(egui::Slider::new(&mut self.netem_cfg.forward.jitter_ms, 0.0..=100.0).text("JIT ms"))
+                        .add(
+                            egui::Slider::new(&mut self.netem_cfg.forward.jitter_ms, 0.0..=100.0)
+                                .text("JIT ms"),
+                        )
                         .changed();
                     changed |= ui
-                        .add(egui::Slider::new(&mut self.netem_cfg.forward.corruption_pct, 0.0..=20.0).text("FLIP %"))
+                        .add(
+                            egui::Slider::new(
+                                &mut self.netem_cfg.forward.corruption_pct,
+                                0.0..=20.0,
+                            )
+                            .text("FLIP %"),
+                        )
                         .changed();
                     changed |= ui
-                        .add(egui::Slider::new(&mut self.netem_cfg.forward.bandwidth_kbps, 0.0..=20_000.0).text("BW kbps"))
+                        .add(
+                            egui::Slider::new(
+                                &mut self.netem_cfg.forward.bandwidth_kbps,
+                                0.0..=20_000.0,
+                            )
+                            .text("BW kbps"),
+                        )
                         .changed();
 
                     if changed {
@@ -244,12 +306,15 @@ impl eframe::App for ProtoForgeApp {
                         self.netem_cfg.reverse.loss_pct = self.netem_cfg.forward.loss_pct * 0.5;
                         self.netem_cfg.reverse.latency_ms = self.netem_cfg.forward.latency_ms;
                         self.netem_cfg.reverse.jitter_ms = self.netem_cfg.forward.jitter_ms;
-                        self.netem_cfg.reverse.bandwidth_kbps = self.netem_cfg.forward.bandwidth_kbps;
+                        self.netem_cfg.reverse.bandwidth_kbps =
+                            self.netem_cfg.forward.bandwidth_kbps;
                         if let Some(h) = &self.engine.netem_handle {
                             let cfg_clone = self.netem_cfg.clone();
                             let h_clone = h.clone();
                             std::thread::spawn(move || {
-                                let rt = tokio::runtime::Builder::new_current_thread().build().unwrap();
+                                let rt = tokio::runtime::Builder::new_current_thread()
+                                    .build()
+                                    .unwrap();
                                 rt.block_on(async {
                                     *h_clone.config.write().await = cfg_clone;
                                 });
@@ -272,8 +337,12 @@ impl eframe::App for ProtoForgeApp {
                         * (1.0 - self.netem_cfg.reverse.loss_pct / 100.0)
                         * 100.0;
                     ui.label(RichText::new(format!("RTT (min)     : {rtt_min:.0} ms")).size(10.0));
-                    ui.label(RichText::new(format!("serialisation : {ser_ms:.2} ms/pkt")).size(10.0));
-                    ui.label(RichText::new(format!("BDP           : {bdp_pkts:.1} pkts")).size(10.0));
+                    ui.label(
+                        RichText::new(format!("serialisation : {ser_ms:.2} ms/pkt")).size(10.0),
+                    );
+                    ui.label(
+                        RichText::new(format!("BDP           : {bdp_pkts:.1} pkts")).size(10.0),
+                    );
                     ui.label(RichText::new(format!("P(pkt+ack ok) : {p_ok:.1} %")).size(10.0));
                 });
             });
@@ -283,7 +352,11 @@ impl eframe::App for ProtoForgeApp {
             egui::SidePanel::right("packet_inspector")
                 .default_width(290.0)
                 .resizable(true)
-                .frame(egui::Frame::none().fill(BG).inner_margin(egui::Margin::same(6.0)))
+                .frame(
+                    egui::Frame::none()
+                        .fill(BG)
+                        .inner_margin(egui::Margin::same(6.0)),
+                )
                 .show(ctx, |ui| {
                     let selected = self
                         .selected_pkt_id
@@ -295,7 +368,11 @@ impl eframe::App for ProtoForgeApp {
 
         // Central Main View
         egui::CentralPanel::default()
-            .frame(egui::Frame::none().fill(BG).inner_margin(egui::Margin::same(8.0)))
+            .frame(
+                egui::Frame::none()
+                    .fill(BG)
+                    .inner_margin(egui::Margin::same(8.0)),
+            )
             .show(ctx, |ui| match self.tab {
                 NavTab::Lab => render_lab_view(
                     ui,

@@ -252,10 +252,21 @@ impl NetemCounters {
 /// Action taken by the relay on a packet (for optional telemetry/visualization).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum RelayAction {
-    Forwarded { is_forward: bool, delay_ms: f64, reordered: bool },
-    Dropped { is_forward: bool, queue_overflow: bool },
-    Corrupted { is_forward: bool },
-    Duplicated { is_forward: bool },
+    Forwarded {
+        is_forward: bool,
+        delay_ms: f64,
+        reordered: bool,
+    },
+    Dropped {
+        is_forward: bool,
+        queue_overflow: bool,
+    },
+    Corrupted {
+        is_forward: bool,
+    },
+    Duplicated {
+        is_forward: bool,
+    },
 }
 
 /// Shared handle to update relay impairment settings live from the GUI.
@@ -411,9 +422,15 @@ pub async fn run_relay(
             let idx = rng.gen_range(0..data.len());
             data[idx] ^= 0x01;
             if is_forward {
-                handle.counters.fwd_corrupted.fetch_add(1, Ordering::Relaxed);
+                handle
+                    .counters
+                    .fwd_corrupted
+                    .fetch_add(1, Ordering::Relaxed);
             } else {
-                handle.counters.rev_corrupted.fetch_add(1, Ordering::Relaxed);
+                handle
+                    .counters
+                    .rev_corrupted
+                    .fetch_add(1, Ordering::Relaxed);
             }
             if let Some(ref atx) = action_tx {
                 let _ = atx.try_send(RelayAction::Corrupted { is_forward });
@@ -431,7 +448,10 @@ pub async fn run_relay(
         let reordered = reorder_p > 0.0 && rng.gen_bool(reorder_p);
         let reorder_extra = if reordered {
             if is_forward {
-                handle.counters.fwd_reordered.fetch_add(1, Ordering::Relaxed);
+                handle
+                    .counters
+                    .fwd_reordered
+                    .fetch_add(1, Ordering::Relaxed);
             }
             rng.gen_range(15.0..=45.0)
         } else {
@@ -481,7 +501,10 @@ pub async fn run_relay(
         let dup_p = (imp.duplication_pct / 100.0).clamp(0.0, 1.0);
         if dup_p > 0.0 && rng.gen_bool(dup_p) {
             if is_forward {
-                handle.counters.fwd_duplicated.fetch_add(1, Ordering::Relaxed);
+                handle
+                    .counters
+                    .fwd_duplicated
+                    .fetch_add(1, Ordering::Relaxed);
             }
             handle.counters.queue_depth.fetch_add(1, Ordering::Relaxed);
             if tx_queue

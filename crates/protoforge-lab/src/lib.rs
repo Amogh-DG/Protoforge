@@ -172,18 +172,28 @@ pub async fn run_single_trial(cfg: &ExperimentTrialConfig) -> ExperimentResult {
         res.map(|()| out)
     });
 
-    let send_res = send_segments(
-        &tx_sock,
-        relay_addr,
-        &segs,
-        "bench.bin",
-        cfg.total_bytes as u64,
-        "bench",
-        &t_cfg,
-        None,
-        &cancel_tx,
+    let send_res = match tokio::time::timeout(
+        std::time::Duration::from_secs(25),
+        send_segments(
+            &tx_sock,
+            relay_addr,
+            &segs,
+            "bench.bin",
+            cfg.total_bytes as u64,
+            "bench",
+            &t_cfg,
+            None,
+            &cancel_tx,
+        ),
     )
-    .await;
+    .await
+    {
+        Ok(res) => res,
+        Err(_) => {
+            cancel_tx.cancel();
+            Err(protoforge_core::CoreError::Timeout(25_000))
+        }
+    };
 
     netem_handle.shutdown();
     let _ = relay_task.await;
@@ -272,7 +282,12 @@ pub async fn run_representative_suite(
     let protocols = [
         ("Stop-and-Wait", ReliabilityMode::StopAndWait, false, 1),
         ("Go-Back-N", ReliabilityMode::GoBackN, false, 12),
-        ("Selective Repeat", ReliabilityMode::SelectiveRepeat, false, 12),
+        (
+            "Selective Repeat",
+            ReliabilityMode::SelectiveRepeat,
+            false,
+            12,
+        ),
         ("SR + Reno CC", ReliabilityMode::SelectiveRepeat, true, 12),
     ];
 
@@ -296,7 +311,9 @@ pub async fn run_representative_suite(
                     seed: 0xBEEF + u64::from(t),
                     trial_index: t,
                 };
-                results.push(run_single_trial(&cfg).await);
+                let r = run_single_trial(&cfg).await;
+                println!("  [loss={loss}%] {} trial {t}: ok={} goodput={:.1} kbps retx={}", r.protocol_label, r.success, r.goodput_kbps, r.retransmissions);
+                results.push(r);
             }
         }
     }
@@ -306,7 +323,12 @@ pub async fn run_representative_suite(
         for &(label, mode, cc, win) in &[
             ("Stop-and-Wait", ReliabilityMode::StopAndWait, false, 1),
             ("Go-Back-N", ReliabilityMode::GoBackN, false, 12),
-            ("Selective Repeat", ReliabilityMode::SelectiveRepeat, false, 12),
+            (
+                "Selective Repeat",
+                ReliabilityMode::SelectiveRepeat,
+                false,
+                12,
+            ),
         ] {
             let cfg = ExperimentTrialConfig {
                 suite: "latency_sweep".to_string(),

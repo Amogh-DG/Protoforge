@@ -20,4 +20,6 @@ pub use telemetry::{
     TransferStats,
 };
 pub use transfer::{compute_file_sha256, receive_file, sanitize_filename, send_file, FileMeta};
-pub use transport::{receive_segments, send_segments, CancelToken, OutboundSegment, TelemetrySender};
+pub use transport::{
+    receive_segments, send_segments, CancelToken, OutboundSegment, TelemetrySender,
+};

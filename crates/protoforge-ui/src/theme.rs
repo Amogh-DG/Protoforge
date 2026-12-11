@@ -52,7 +52,7 @@ pub fn apply_protoforge_theme(ctx: &egui::Context) {
     style.visuals = visuals;
     style.spacing.item_spacing = egui::vec2(6.0, 5.0);
     style.spacing.button_padding = egui::vec2(8.0, 4.0);
-    for (_kind, font_id) in style.text_styles.iter_mut() {
+    for font_id in style.text_styles.values_mut() {
         font_id.family = FontFamily::Monospace;
     }
 
@@ -60,7 +60,11 @@ pub fn apply_protoforge_theme(ctx: &egui::Context) {
 }
 
 /// Draws a 1px hairline framed panel with optional ember corner ticks.
-pub fn draw_panel_frame(ui: &mut egui::Ui, focused: bool, add_contents: impl FnOnce(&mut egui::Ui)) {
+pub fn draw_panel_frame(
+    ui: &mut egui::Ui,
+    focused: bool,
+    add_contents: impl FnOnce(&mut egui::Ui),
+) {
     let frame = egui::Frame::none()
         .fill(PANEL)
         .stroke(Stroke::new(1.0_f32, if focused { EMBER } else { HAIRLINE }))
@@ -74,7 +78,13 @@ pub fn draw_panel_frame(ui: &mut egui::Ui, focused: bool, add_contents: impl FnO
         // Top-left & bottom-right ember corner ticks
         p.line_segment([r.left_top(), r.left_top() + egui::vec2(tick, 0.0)], s);
         p.line_segment([r.left_top(), r.left_top() + egui::vec2(0.0, tick)], s);
-        p.line_segment([r.right_bottom(), r.right_bottom() - egui::vec2(tick, 0.0)], s);
-        p.line_segment([r.right_bottom(), r.right_bottom() - egui::vec2(0.0, tick)], s);
+        p.line_segment(
+            [r.right_bottom(), r.right_bottom() - egui::vec2(tick, 0.0)],
+            s,
+        );
+        p.line_segment(
+            [r.right_bottom(), r.right_bottom() - egui::vec2(0.0, tick)],
+            s,
+        );
     }
 }

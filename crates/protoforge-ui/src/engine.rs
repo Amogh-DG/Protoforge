@@ -105,7 +105,11 @@ impl LabEngine {
         let ui_tx_fwd = ui_tx.clone();
         self.rt.spawn(async move {
             while let Some(ev) = tel_rx.recv().await {
-                if ui_tx_fwd.send(UiBackgroundMsg::Telemetry(ev)).await.is_err() {
+                if ui_tx_fwd
+                    .send(UiBackgroundMsg::Telemetry(ev))
+                    .await
+                    .is_err()
+                {
                     break;
                 }
             }
@@ -142,16 +146,10 @@ impl LabEngine {
                     let rx_task = tokio::spawn(async move {
                         receive_file(&rx_sock, &out_dir, &rx_cfg, None, &cancel_rx).await
                     });
-                    let tx_res = send_file(
-                        &tx_sock,
-                        relay_addr,
-                        &path,
-                        &t_cfg,
-                        Some(&tel_tx),
-                        &cancel,
-                    )
-                    .await
-                    .map_err(|e| e.to_string());
+                    let tx_res =
+                        send_file(&tx_sock, relay_addr, &path, &t_cfg, Some(&tel_tx), &cancel)
+                            .await
+                            .map_err(|e| e.to_string());
                     let rx_res = rx_task.await.map_err(|e| e.to_string())?;
                     let mut st = tx_res?;
                     if let Ok(rx_st) = rx_res {
@@ -256,7 +254,11 @@ impl LabEngine {
                         trial_index: 0,
                     };
                     let res = run_single_trial(&cfg).await;
-                    if ui_tx.send(UiBackgroundMsg::BenchmarkTrial(res)).await.is_err() {
+                    if ui_tx
+                        .send(UiBackgroundMsg::BenchmarkTrial(res))
+                        .await
+                        .is_err()
+                    {
                         return;
                     }
                 }

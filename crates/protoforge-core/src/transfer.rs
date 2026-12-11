@@ -1,7 +1,9 @@
 use crate::config::TransportConfig;
 use crate::error::CoreError;
 use crate::telemetry::{TelemetryEvent, TransferStats};
-use crate::transport::{receive_segments, send_segments, CancelToken, OutboundSegment, TelemetrySender};
+use crate::transport::{
+    receive_segments, send_segments, CancelToken, OutboundSegment, TelemetrySender,
+};
 use protoforge_wire::PacketFlags;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -79,7 +81,9 @@ pub async fn send_file(
         .to_string();
 
     let (file_size, sha256) = compute_file_sha256(path)?;
-    let chunk_size = config.payload_size.clamp(64, protoforge_wire::MAX_PAYLOAD_SIZE);
+    let chunk_size = config
+        .payload_size
+        .clamp(64, protoforge_wire::MAX_PAYLOAD_SIZE);
     let total_chunks = if file_size == 0 {
         0
     } else {

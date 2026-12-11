@@ -70,7 +70,7 @@ pub struct OutboundSegment {
 }
 
 /// Runs the sender state machine over a real `UdpSocket`.
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
 pub async fn send_segments(
     socket: &UdpSocket,
     remote_addr: SocketAddr,
@@ -100,7 +100,10 @@ pub async fn send_segments(
         ..Default::default()
     };
 
-    emit(telemetry, TelemetryEvent::State(ConnectionState::Connecting));
+    emit(
+        telemetry,
+        TelemetryEvent::State(ConnectionState::Connecting),
+    );
 
     // --- 1. Handshake (INIT -> INIT_ACK) ---
     let handshake_deadline = Instant::now() + Duration::from_millis(config.handshake_timeout_ms);
@@ -109,7 +112,16 @@ pub async fn send_segments(
 
     while Instant::now() < handshake_deadline {
         if cancel.is_cancelled() {
-            let rst = Packet::new(PacketType::Rst, PacketFlags::RST, conn_id, 0, 0, 0, 0, vec![]);
+            let rst = Packet::new(
+                PacketType::Rst,
+                PacketFlags::RST,
+                conn_id,
+                0,
+                0,
+                0,
+                0,
+                vec![],
+            );
             if let Ok(raw) = rst.encode() {
                 let _ = socket.send_to(&raw, remote_addr).await;
             }
@@ -196,7 +208,10 @@ pub async fn send_segments(
         return Err(CoreError::Timeout(config.handshake_timeout_ms));
     }
 
-    emit(telemetry, TelemetryEvent::State(ConnectionState::Established));
+    emit(
+        telemetry,
+        TelemetryEvent::State(ConnectionState::Established),
+    );
 
     // --- 2. Data Transmission ---
     let total = segments.len() as u32;
@@ -294,7 +309,9 @@ pub async fn send_segments(
         let wait_dur = match config.mode {
             ReliabilityMode::StopAndWait | ReliabilityMode::GoBackN => {
                 if let Some(start) = gbn_timer_start {
-                    rto_dur.saturating_sub(start.elapsed()).max(Duration::from_millis(5))
+                    rto_dur
+                        .saturating_sub(start.elapsed())
+                        .max(Duration::from_millis(5))
                 } else {
                     Duration::from_millis(20)
                 }
@@ -388,11 +405,8 @@ pub async fn send_segments(
                                         seq_k = seq_k.wrapping_add(1);
                                     }
                                     base = pkt.ack;
-                                    gbn_timer_start = if base < next_seq {
-                                        Some(now)
-                                    } else {
-                                        None
-                                    };
+                                    gbn_timer_start =
+                                        if base < next_seq { Some(now) } else { None };
                                 }
                             }
 
@@ -448,10 +462,7 @@ pub async fn send_segments(
                             for (&seq_k, slot) in &mut in_flight {
                                 slot.rtx_count += 1;
                                 if slot.rtx_count > config.max_retransmits {
-                                    emit(
-                                        telemetry,
-                                        TelemetryEvent::State(ConnectionState::Failed),
-                                    );
+                                    emit(telemetry, TelemetryEvent::State(ConnectionState::Failed));
                                     return Err(CoreError::MaxRetransmitsExceeded(
                                         config.max_retransmits,
                                     ));
@@ -475,10 +486,7 @@ pub async fn send_segments(
                                         rtx_attempt: slot.rtx_count,
                                         packet: slot.packet.clone(),
                                         raw_bytes: raw,
-                                        info: format!(
-                                            "DATA seq={seq_k} [RTX #{}]",
-                                            slot.rtx_count
-                                        ),
+                                        info: format!("DATA seq={seq_k} [RTX #{}]", slot.rtx_count),
                                     }),
                                 );
                             }
@@ -491,10 +499,7 @@ pub async fn send_segments(
                                 any_expired = true;
                                 slot.rtx_count += 1;
                                 if slot.rtx_count > config.max_retransmits {
-                                    emit(
-                                        telemetry,
-                                        TelemetryEvent::State(ConnectionState::Failed),
-                                    );
+                                    emit(telemetry, TelemetryEvent::State(ConnectionState::Failed));
                                     return Err(CoreError::MaxRetransmitsExceeded(
                                         config.max_retransmits,
                                     ));
@@ -595,7 +600,8 @@ pub async fn send_segments(
         stats.packets_sent += 1;
 
         let wait_dur = Duration::from_millis(rtt.rto_ms().clamp(80, 400));
-        if let Ok(Ok((n, _))) = tokio::time::timeout(wait_dur, socket.recv_from(&mut recv_buf)).await
+        if let Ok(Ok((n, _))) =
+            tokio::time::timeout(wait_dur, socket.recv_from(&mut recv_buf)).await
         {
             if let Ok(pkt) = Packet::decode(&recv_buf[..n]) {
                 if pkt.conn_id == conn_id && pkt.pkt_type == PacketType::Fin {
@@ -644,7 +650,8 @@ where
         if cancel.is_cancelled() {
             return Err(CoreError::Cancelled);
         }
-        match tokio::time::timeout(Duration::from_millis(100), socket.recv_from(&mut recv_buf)).await
+        match tokio::time::timeout(Duration::from_millis(100), socket.recv_from(&mut recv_buf))
+            .await
         {
             Ok(Ok((n, src))) => {
                 if let Ok(pkt) = Packet::decode(&recv_buf[..n]) {
@@ -662,7 +669,10 @@ where
                         );
                         let raw = init_ack.encode()?;
                         socket.send_to(&raw, src).await?;
-                        emit(telemetry, TelemetryEvent::State(ConnectionState::Established));
+                        emit(
+                            telemetry,
+                            TelemetryEvent::State(ConnectionState::Established),
+                        );
                         break (pkt.conn_id, src);
                     }
                 }
@@ -691,7 +701,16 @@ where
 
     loop {
         if cancel.is_cancelled() {
-            let rst = Packet::new(PacketType::Rst, PacketFlags::RST, conn_id, 0, 0, 0, 0, vec![]);
+            let rst = Packet::new(
+                PacketType::Rst,
+                PacketFlags::RST,
+                conn_id,
+                0,
+                0,
+                0,
+                0,
+                vec![],
+            );
             if let Ok(raw) = rst.encode() {
                 let _ = socket.send_to(&raw, peer_addr).await;
             }
@@ -699,7 +718,8 @@ where
             return Err(CoreError::Cancelled);
         }
 
-        match tokio::time::timeout(Duration::from_millis(200), socket.recv_from(&mut recv_buf)).await
+        match tokio::time::timeout(Duration::from_millis(200), socket.recv_from(&mut recv_buf))
+            .await
         {
             Ok(Ok((n, src))) => {
                 let pkt = match Packet::decode(&recv_buf[..n]) {

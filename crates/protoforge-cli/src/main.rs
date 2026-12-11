@@ -11,7 +11,11 @@ use std::sync::Arc;
 use tokio::net::UdpSocket;
 
 #[derive(Parser)]
-#[command(name = "protoforge", version, about = "ProtoForge — Reliable Transport Protocol & Network Experimentation Platform")]
+#[command(
+    name = "protoforge",
+    version,
+    about = "ProtoForge — Reliable Transport Protocol & Network Experimentation Platform"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -154,7 +158,10 @@ async fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             rx_rate,
         } => {
             let sock = UdpSocket::bind(bind).await?;
-            println!("ProtoForge receiver listening on {bind} ({})", ReliabilityMode::from(mode).label());
+            println!(
+                "ProtoForge receiver listening on {bind} ({})",
+                ReliabilityMode::from(mode).label()
+            );
             let cfg = TransportConfig {
                 mode: mode.into(),
                 rx_buffer_capacity: rx_buf,
@@ -164,7 +171,11 @@ async fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let stats = receive_file(&sock, &out, &cfg, None, &CancelToken::new()).await?;
             println!(
                 "Received '{}' ({} bytes) in {:.3}s | Goodput: {:.1} kbps | SHA-256 verified: {}",
-                stats.filename, stats.bytes_transferred, stats.duration_s, stats.goodput_kbps, stats.integrity_verified
+                stats.filename,
+                stats.bytes_transferred,
+                stats.duration_s,
+                stats.goodput_kbps,
+                stats.integrity_verified
             );
         }
         Commands::Send {
@@ -183,7 +194,11 @@ async fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
                 flow_control_enabled: !no_fc,
                 ..Default::default()
             };
-            println!("Sending '{}' to {to} via {} (win={window}, cc={cc})...", file.display(), cfg.mode.label());
+            println!(
+                "Sending '{}' to {to} via {} (win={window}, cc={cc})...",
+                file.display(),
+                cfg.mode.label()
+            );
             let stats = send_file(&sock, to, &file, &cfg, None, &CancelToken::new()).await?;
             println!(
                 "Sent {} bytes in {:.3}s | Goodput: {:.1} kbps | Retransmits: {} | Avg RTT: {:.1} ms",
@@ -244,8 +259,18 @@ async fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             let rx = UdpSocket::bind("127.0.0.1:0").await?;
             let addr = rx.local_addr()?;
             let udp = run_raw_udp_baseline(rx, addr, &payload, 1024).await?;
-            println!("{}: {:.1} kbps, {:.3}s, integrity={}", tcp.protocol, tcp.goodput_kbps, tcp.duration_s, tcp.integrity_verified);
-            println!("{}: {:.1} kbps, {:.3}s, delivery={:.1}%, integrity={}", udp.protocol, udp.goodput_kbps, udp.duration_s, udp.delivery_ratio_pct, udp.integrity_verified);
+            println!(
+                "{}: {:.1} kbps, {:.3}s, integrity={}",
+                tcp.protocol, tcp.goodput_kbps, tcp.duration_s, tcp.integrity_verified
+            );
+            println!(
+                "{}: {:.1} kbps, {:.3}s, delivery={:.1}%, integrity={}",
+                udp.protocol,
+                udp.goodput_kbps,
+                udp.duration_s,
+                udp.delivery_ratio_pct,
+                udp.integrity_verified
+            );
         }
         Commands::Gui => {
             protoforge_ui::run_gui().map_err(|e| format!("GUI error: {e}"))?;

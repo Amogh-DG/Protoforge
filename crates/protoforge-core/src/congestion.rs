@@ -11,7 +11,11 @@ impl CongestionController {
     #[must_use]
     pub fn new(enabled: bool, configured_window: usize) -> Self {
         let max_w = configured_window.max(1);
-        let init_cwnd = if enabled { 2.0_f64.min(max_w as f64) } else { max_w as f64 };
+        let init_cwnd = if enabled {
+            2.0_f64.min(max_w as f64)
+        } else {
+            max_w as f64
+        };
         Self {
             enabled,
             cwnd: init_cwnd,

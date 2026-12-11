@@ -5,12 +5,11 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-protoforge-wire = { path = "../protoforge-wire" }
 tokio.workspace = true
 serde.workspace = true
 rand.workspace = true
 thiserror.workspace = true
-tracing.workspace = true
 
 [dev-dependencies]
 protoforge-core = { path = "../protoforge-core" }
+protoforge-wire = { path = "../protoforge-wire" }

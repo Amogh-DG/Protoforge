@@ -188,6 +188,7 @@ pub struct Packet {
 impl Packet {
     /// Creates a new `PFv1` packet.
     #[must_use]
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         pkt_type: PacketType,
         flags: PacketFlags,
@@ -491,7 +492,16 @@ mod tests {
             WireError::PayloadTooLarge(MAX_PAYLOAD_SIZE + 1)
         );
 
-        let valid = Packet::new(PacketType::Data, PacketFlags::NONE, 1, 0, 0, 16, 0, vec![1, 2]);
+        let valid = Packet::new(
+            PacketType::Data,
+            PacketFlags::NONE,
+            1,
+            0,
+            0,
+            16,
+            0,
+            vec![1, 2],
+        );
         let mut bytes = valid.encode().unwrap();
         let bad_len = (MAX_PAYLOAD_SIZE as u16 + 1).to_be_bytes();
         bytes[18] = bad_len[0];

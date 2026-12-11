@@ -93,24 +93,40 @@ pub fn render_packet_inspector(ui: &mut Ui, selected: Option<&PacketEvent>) {
                 ui.end_row();
 
                 ui.label(RichText::new("t(send)").size(10.0).color(DIM));
-                ui.label(RichText::new(format!("{:.2} ms", ev.send_time_ms)).size(10.0).color(TEXT));
+                ui.label(
+                    RichText::new(format!("{:.2} ms", ev.send_time_ms))
+                        .size(10.0)
+                        .color(TEXT),
+                );
                 ui.end_row();
 
                 ui.label(RichText::new("t(arrive)").size(10.0).color(DIM));
-                ui.label(RichText::new(format!("{:.2} ms", ev.arrive_time_ms)).size(10.0).color(TEXT));
+                ui.label(
+                    RichText::new(format!("{:.2} ms", ev.arrive_time_ms))
+                        .size(10.0)
+                        .color(TEXT),
+                );
                 ui.end_row();
 
                 ui.label(RichText::new("wire size").size(10.0).color(DIM));
                 ui.label(
-                    RichText::new(format!("{} B (24 + {} + 4)", pkt.wire_len(), pkt.payload.len()))
-                        .size(10.0)
-                        .color(TEXT),
+                    RichText::new(format!(
+                        "{} B (24 + {} + 4)",
+                        pkt.wire_len(),
+                        pkt.payload.len()
+                    ))
+                    .size(10.0)
+                    .color(TEXT),
                 );
                 ui.end_row();
             });
 
         ui.add_space(8.0);
-        ui.label(RichText::new("WIRE FORMAT · 32-BIT ROWS").size(10.0).color(DIM));
+        ui.label(
+            RichText::new("WIRE FORMAT · 32-BIT ROWS")
+                .size(10.0)
+                .color(DIM),
+        );
         ui.separator();
 
         egui::Grid::new("wire_rows")
@@ -119,23 +135,63 @@ pub fn render_packet_inspector(ui: &mut Ui, selected: Option<&PacketEvent>) {
             .striped(true)
             .show(ui, |ui| {
                 ui.label(RichText::new("magic\n0x5046").size(10.0).color(BLUE));
-                ui.label(RichText::new(format!("ver|type\nv{} · {}", pkt.version, pkt.pkt_type)).size(10.0).color(BLUE));
-                ui.label(RichText::new(format!("flags\n0x{:02X} ({})", pkt.flags.0, pkt.flags.label())).size(10.0).color(TEXT));
+                ui.label(
+                    RichText::new(format!("ver|type\nv{} · {}", pkt.version, pkt.pkt_type))
+                        .size(10.0)
+                        .color(BLUE),
+                );
+                ui.label(
+                    RichText::new(format!(
+                        "flags\n0x{:02X} ({})",
+                        pkt.flags.0,
+                        pkt.flags.label()
+                    ))
+                    .size(10.0)
+                    .color(TEXT),
+                );
                 ui.end_row();
 
-                ui.label(RichText::new(format!("conn_id\n0x{:08X}", pkt.conn_id)).size(10.0).color(TEXT));
-                ui.label(RichText::new(format!("seq\n{}", pkt.seq)).size(10.0).color(BLUE));
-                ui.label(RichText::new(format!("ack\n{}", pkt.ack)).size(10.0).color(GREEN));
+                ui.label(
+                    RichText::new(format!("conn_id\n0x{:08X}", pkt.conn_id))
+                        .size(10.0)
+                        .color(TEXT),
+                );
+                ui.label(
+                    RichText::new(format!("seq\n{}", pkt.seq))
+                        .size(10.0)
+                        .color(BLUE),
+                );
+                ui.label(
+                    RichText::new(format!("ack\n{}", pkt.ack))
+                        .size(10.0)
+                        .color(GREEN),
+                );
                 ui.end_row();
 
-                ui.label(RichText::new(format!("wnd\n{}", pkt.wnd)).size(10.0).color(TEXT));
-                ui.label(RichText::new(format!("len\n{}", pkt.payload.len())).size(10.0).color(TEXT));
-                ui.label(RichText::new(format!("ts\n{} ms", pkt.ts)).size(10.0).color(TEXT));
+                ui.label(
+                    RichText::new(format!("wnd\n{}", pkt.wnd))
+                        .size(10.0)
+                        .color(TEXT),
+                );
+                ui.label(
+                    RichText::new(format!("len\n{}", pkt.payload.len()))
+                        .size(10.0)
+                        .color(TEXT),
+                );
+                ui.label(
+                    RichText::new(format!("ts\n{} ms", pkt.ts))
+                        .size(10.0)
+                        .color(TEXT),
+                );
                 ui.end_row();
             });
 
         ui.add_space(8.0);
-        ui.label(RichText::new("HEX DUMP (HEADER + HEAD)").size(10.0).color(DIM));
+        ui.label(
+            RichText::new("HEX DUMP (HEADER + HEAD)")
+                .size(10.0)
+                .color(DIM),
+        );
         ui.separator();
         let dump = format_hex_dump(&ev.raw_bytes, 64);
         egui::ScrollArea::vertical()
@@ -177,7 +233,12 @@ pub fn render_lab_view(
 
         ui.separator();
         ui.label(RichText::new("SPEED").size(10.0).color(DIM));
-        for &(label, spd) in &[("0.1x", 0.1_f32), ("0.25x", 0.25), ("0.5x", 0.5), ("1.0x", 1.0)] {
+        for &(label, spd) in &[
+            ("0.1x", 0.1_f32),
+            ("0.25x", 0.25),
+            ("0.5x", 0.5),
+            ("1.0x", 1.0),
+        ] {
             if ui
                 .selectable_label((*playback_speed - spd).abs() < 0.01, label)
                 .clicked()
@@ -200,9 +261,19 @@ pub fn render_lab_view(
     // Time-Space Diagram Canvas
     draw_panel_frame(ui, true, |ui| {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("SENDER (UDP)").size(10.0).color(EMBER).strong());
+            ui.label(
+                RichText::new("SENDER (UDP)")
+                    .size(10.0)
+                    .color(EMBER)
+                    .strong(),
+            );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new("RECEIVER (UDP)").size(10.0).color(EMBER).strong());
+                ui.label(
+                    RichText::new("RECEIVER (UDP)")
+                        .size(10.0)
+                        .color(EMBER)
+                        .strong(),
+                );
             });
         });
 
@@ -216,18 +287,27 @@ pub fn render_lab_view(
         let left_x = rect.left() + 48.0;
         let right_x = rect.right() - 48.0;
         p.line_segment(
-            [Pos2::new(left_x, rect.top()), Pos2::new(left_x, rect.bottom())],
+            [
+                Pos2::new(left_x, rect.top()),
+                Pos2::new(left_x, rect.bottom()),
+            ],
             Stroke::new(1.0_f32, HAIRLINE),
         );
         p.line_segment(
-            [Pos2::new(right_x, rect.top()), Pos2::new(right_x, rect.bottom())],
+            [
+                Pos2::new(right_x, rect.top()),
+                Pos2::new(right_x, rect.bottom()),
+            ],
             Stroke::new(1.0_f32, HAIRLINE),
         );
 
         let visible_pkts: Vec<&PacketEvent> = engine.packets.iter().rev().take(48).collect();
         let n = visible_pkts.len().max(1);
         let row_step = (rect.height() - 24.0) / (n as f32).max(12.0);
-        let click_pos = response.clicked().then(|| response.interact_pointer_pos()).flatten();
+        let click_pos = response
+            .clicked()
+            .then(|| response.interact_pointer_pos())
+            .flatten();
 
         for (idx, ev) in visible_pkts.iter().rev().enumerate() {
             let y1 = rect.top() + 12.0 + idx as f32 * row_step;
@@ -258,7 +338,11 @@ pub fn render_lab_view(
             };
             p.text(
                 Pos2::new(if x1 < x2 { x1 - 4.0 } else { x1 + 4.0 }, y1),
-                if x1 < x2 { Align2::RIGHT_CENTER } else { Align2::LEFT_CENTER },
+                if x1 < x2 {
+                    Align2::RIGHT_CENTER
+                } else {
+                    Align2::LEFT_CENTER
+                },
                 label,
                 FontId::monospace(9.0),
                 color,
@@ -296,9 +380,11 @@ pub fn render_lab_view(
         ui.horizontal(|ui| {
             ui.label(RichText::new("SENDER WINDOW").size(10.0).color(DIM));
             ui.label(
-                RichText::new(format!("acked {acked} · in-flight {in_flight} · eff_win {eff_win}"))
-                    .size(10.0)
-                    .color(TEXT),
+                RichText::new(format!(
+                    "acked {acked} · in-flight {in_flight} · eff_win {eff_win}"
+                ))
+                .size(10.0)
+                .color(TEXT),
             );
         });
 
@@ -309,7 +395,10 @@ pub fn render_lab_view(
         let cell_w = (strip_rect.width() / cells as f32).max(6.0);
         for i in 0..cells {
             let r = Rect::from_min_size(
-                Pos2::new(strip_rect.left() + i as f32 * cell_w + 1.0, strip_rect.top() + 2.0),
+                Pos2::new(
+                    strip_rect.left() + i as f32 * cell_w + 1.0,
+                    strip_rect.top() + 2.0,
+                ),
                 Vec2::new((cell_w - 2.0).max(2.0), 16.0),
             );
             let fill = if i < in_flight {
@@ -329,7 +418,11 @@ pub fn render_lab_view(
 
     // Packets in flight vs window limit chart
     draw_panel_frame(ui, false, |ui| {
-        ui.label(RichText::new("PACKETS IN FLIGHT vs WINDOW LIMIT").size(10.0).color(DIM));
+        ui.label(
+            RichText::new("PACKETS IN FLIGHT vs WINDOW LIMIT")
+                .size(10.0)
+                .color(DIM),
+        );
         let flight_pts: PlotPoints = engine
             .metrics
             .iter()
@@ -410,7 +503,9 @@ pub fn render_transfer_view(
                     if ui
                         .add_enabled(
                             can_start,
-                            egui::Button::new(RichText::new("▶ START TRANSFER").color(EMBER).strong()),
+                            egui::Button::new(
+                                RichText::new("▶ START TRANSFER").color(EMBER).strong(),
+                            ),
                         )
                         .clicked()
                     {
@@ -437,8 +532,11 @@ pub fn render_transfer_view(
             ));
             ui.label(format!("crc32 failures : {}", st.crc_failures));
             let sha_status = if st.integrity_verified {
-                RichText::new(format!("VERIFIED: {}", &st.sha256_actual.get(..16).unwrap_or(&st.sha256_actual)))
-                    .color(GREEN)
+                RichText::new(format!(
+                    "VERIFIED: {}",
+                    st.sha256_actual.get(..16).unwrap_or(&st.sha256_actual)
+                ))
+                .color(GREEN)
             } else if engine.running {
                 RichText::new("pending...").color(YELLOW)
             } else {
@@ -472,28 +570,58 @@ pub fn render_transfer_view(
                 .show(ui, |ui| {
                     ui.vertical(|ui| {
                         ui.label(RichText::new("PROGRESS").size(10.0).color(DIM));
-                        ui.label(RichText::new(format!("{pct:.1} %")).size(18.0).color(TEXT).strong());
+                        ui.label(
+                            RichText::new(format!("{pct:.1} %"))
+                                .size(18.0)
+                                .color(TEXT)
+                                .strong(),
+                        );
                     });
                     ui.vertical(|ui| {
                         ui.label(RichText::new("GOODPUT").size(10.0).color(DIM));
-                        ui.label(RichText::new(format!("{:.0} kbit/s", st.goodput_kbps)).size(18.0).color(TEXT).strong());
+                        ui.label(
+                            RichText::new(format!("{:.0} kbit/s", st.goodput_kbps))
+                                .size(18.0)
+                                .color(TEXT)
+                                .strong(),
+                        );
                     });
                     ui.vertical(|ui| {
                         ui.label(RichText::new("ELAPSED").size(10.0).color(DIM));
-                        ui.label(RichText::new(format!("{:.2} s", st.duration_s)).size(18.0).color(TEXT).strong());
+                        ui.label(
+                            RichText::new(format!("{:.2} s", st.duration_s))
+                                .size(18.0)
+                                .color(TEXT)
+                                .strong(),
+                        );
                     });
                     ui.end_row();
                     ui.vertical(|ui| {
                         ui.label(RichText::new("SENT").size(10.0).color(DIM));
-                        ui.label(RichText::new(format!("{} pkts", st.packets_sent)).size(18.0).color(TEXT).strong());
+                        ui.label(
+                            RichText::new(format!("{} pkts", st.packets_sent))
+                                .size(18.0)
+                                .color(TEXT)
+                                .strong(),
+                        );
                     });
                     ui.vertical(|ui| {
                         ui.label(RichText::new("RETRANSMITS").size(10.0).color(DIM));
-                        ui.label(RichText::new(format!("{} ({retx_pct:.1}%)", st.retransmissions)).size(18.0).color(YELLOW).strong());
+                        ui.label(
+                            RichText::new(format!("{} ({retx_pct:.1}%)", st.retransmissions))
+                                .size(18.0)
+                                .color(YELLOW)
+                                .strong(),
+                        );
                     });
                     ui.vertical(|ui| {
                         ui.label(RichText::new("FILE SIZE").size(10.0).color(DIM));
-                        ui.label(RichText::new(format!("{} B", st.bytes_total)).size(18.0).color(TEXT).strong());
+                        ui.label(
+                            RichText::new(format!("{} B", st.bytes_total))
+                                .size(18.0)
+                                .color(TEXT)
+                                .strong(),
+                        );
                     });
                     ui.end_row();
                 });
@@ -504,12 +632,19 @@ pub fn render_transfer_view(
         draw_panel_frame(&mut cols[1], false, |ui| {
             let total = engine.stats.segments_total.max(1) as usize;
             let acked = engine.stats.segments_acked as usize;
-            ui.label(RichText::new(format!("SEGMENT MAP ({total} segments)")).size(10.0).color(DIM));
+            ui.label(
+                RichText::new(format!("SEGMENT MAP ({total} segments)"))
+                    .size(10.0)
+                    .color(DIM),
+            );
             let display_cells = total.min(400);
             let cols_n = 25;
             let rows_n = display_cells.div_ceil(cols_n).max(1);
             let (rect, _) = ui.allocate_exact_size(
-                Vec2::new(ui.available_width(), (rows_n as f32 * 14.0).clamp(60.0, 220.0)),
+                Vec2::new(
+                    ui.available_width(),
+                    (rows_n as f32 * 14.0).clamp(60.0, 220.0),
+                ),
                 egui::Sense::hover(),
             );
             let p = ui.painter_at(rect);
@@ -518,7 +653,10 @@ pub fn render_transfer_view(
                 let r_idx = i / cols_n;
                 let c_idx = i % cols_n;
                 let cell_rect = Rect::from_min_size(
-                    Pos2::new(rect.left() + c_idx as f32 * cw + 1.0, rect.top() + r_idx as f32 * 14.0 + 1.0),
+                    Pos2::new(
+                        rect.left() + c_idx as f32 * cw + 1.0,
+                        rect.top() + r_idx as f32 * 14.0 + 1.0,
+                    ),
                     Vec2::new((cw - 2.0).max(3.0), 11.0),
                 );
                 let fill = if i < acked { BLUE } else { PANEL_ALT };
@@ -615,13 +753,20 @@ pub fn render_packets_view(
                         };
                         let is_sel = *selected_pkt_id == Some(ev.id);
                         if ui
-                            .selectable_label(is_sel, RichText::new(format!("{}", ev.id)).size(10.0))
+                            .selectable_label(
+                                is_sel,
+                                RichText::new(format!("{}", ev.id)).size(10.0),
+                            )
                             .clicked()
                         {
                             *selected_pkt_id = Some(ev.id);
                         }
                         ui.label(RichText::new(format!("{:.1}", ev.send_time_ms)).size(10.0));
-                        ui.label(RichText::new(ev.packet.pkt_type.as_str()).size(10.0).color(color));
+                        ui.label(
+                            RichText::new(ev.packet.pkt_type.as_str())
+                                .size(10.0)
+                                .color(color),
+                        );
                         ui.label(RichText::new(format!("{}", ev.packet.seq)).size(10.0));
                         ui.label(RichText::new(format!("{}", ev.packet.ack)).size(10.0));
                         ui.label(RichText::new(format!("{}", ev.packet.payload.len())).size(10.0));
@@ -661,17 +806,45 @@ pub fn render_metrics_view(ui: &mut Ui, engine: &LabEngine) {
 
     ui.add_space(6.0);
 
-    let tp_pts: PlotPoints = engine.metrics.iter().map(|m| [m.time_s, m.goodput_kbps]).collect();
-    let srtt_pts: PlotPoints = engine.metrics.iter().map(|m| [m.time_s, m.srtt_ms]).collect();
-    let rto_pts: PlotPoints = engine.metrics.iter().map(|m| [m.time_s, m.rto_ms]).collect();
+    let tp_pts: PlotPoints = engine
+        .metrics
+        .iter()
+        .map(|m| [m.time_s, m.goodput_kbps])
+        .collect();
+    let srtt_pts: PlotPoints = engine
+        .metrics
+        .iter()
+        .map(|m| [m.time_s, m.srtt_ms])
+        .collect();
+    let rto_pts: PlotPoints = engine
+        .metrics
+        .iter()
+        .map(|m| [m.time_s, m.rto_ms])
+        .collect();
     let cwnd_pts: PlotPoints = engine.metrics.iter().map(|m| [m.time_s, m.cwnd]).collect();
-    let ssthresh_pts: PlotPoints = engine.metrics.iter().map(|m| [m.time_s, m.ssthresh]).collect();
-    let inflight_pts: PlotPoints = engine.metrics.iter().map(|m| [m.time_s, m.in_flight as f64]).collect();
-    let retx_pts: PlotPoints = engine.metrics.iter().map(|m| [m.time_s, m.retx_rate_pct]).collect();
+    let ssthresh_pts: PlotPoints = engine
+        .metrics
+        .iter()
+        .map(|m| [m.time_s, m.ssthresh])
+        .collect();
+    let inflight_pts: PlotPoints = engine
+        .metrics
+        .iter()
+        .map(|m| [m.time_s, m.in_flight as f64])
+        .collect();
+    let retx_pts: PlotPoints = engine
+        .metrics
+        .iter()
+        .map(|m| [m.time_s, m.retx_rate_pct])
+        .collect();
 
     ui.columns(2, |cols| {
         draw_panel_frame(&mut cols[0], false, |ui| {
-            ui.label(RichText::new("THROUGHPUT (GOODPUT kbit/s)").size(10.0).color(DIM));
+            ui.label(
+                RichText::new("THROUGHPUT (GOODPUT kbit/s)")
+                    .size(10.0)
+                    .color(DIM),
+            );
             Plot::new("m_tp")
                 .height(170.0)
                 .legend(Legend::default())
@@ -681,7 +854,11 @@ pub fn render_metrics_view(ui: &mut Ui, engine: &LabEngine) {
         });
 
         draw_panel_frame(&mut cols[1], false, |ui| {
-            ui.label(RichText::new("ROUND-TRIP TIME & RTO (ms)").size(10.0).color(DIM));
+            ui.label(
+                RichText::new("ROUND-TRIP TIME & RTO (ms)")
+                    .size(10.0)
+                    .color(DIM),
+            );
             Plot::new("m_rtt")
                 .height(170.0)
                 .legend(Legend::default())
@@ -696,7 +873,11 @@ pub fn render_metrics_view(ui: &mut Ui, engine: &LabEngine) {
 
     ui.columns(2, |cols| {
         draw_panel_frame(&mut cols[0], false, |ui| {
-            ui.label(RichText::new("SENDER WINDOW (CWND / SSTHRESH / IN-FLIGHT)").size(10.0).color(DIM));
+            ui.label(
+                RichText::new("SENDER WINDOW (CWND / SSTHRESH / IN-FLIGHT)")
+                    .size(10.0)
+                    .color(DIM),
+            );
             Plot::new("m_win")
                 .height(170.0)
                 .legend(Legend::default())
@@ -708,7 +889,11 @@ pub fn render_metrics_view(ui: &mut Ui, engine: &LabEngine) {
         });
 
         draw_panel_frame(&mut cols[1], false, |ui| {
-            ui.label(RichText::new("RETRANSMISSION RATE (%)").size(10.0).color(DIM));
+            ui.label(
+                RichText::new("RETRANSMISSION RATE (%)")
+                    .size(10.0)
+                    .color(DIM),
+            );
             Plot::new("m_retx")
                 .height(170.0)
                 .legend(Legend::default())
@@ -730,12 +915,24 @@ pub fn render_benchmarks_view(
 ) {
     ui.horizontal(|ui| {
         if engine.bench_running {
-            ui.label(RichText::new("⏳ RUNNING BENCHMARKS...").color(YELLOW).strong());
+            ui.label(
+                RichText::new("⏳ RUNNING BENCHMARKS...")
+                    .color(YELLOW)
+                    .strong(),
+            );
         } else if ui
-            .button(RichText::new("▶ RUN BENCHMARK MATRIX").color(EMBER).strong())
+            .button(
+                RichText::new("▶ RUN BENCHMARK MATRIX")
+                    .color(EMBER)
+                    .strong(),
+            )
             .clicked()
         {
-            engine.start_benchmarks(t_cfg.window_size, netem_cfg.forward.latency_ms, netem_cfg.seed);
+            engine.start_benchmarks(
+                t_cfg.window_size,
+                netem_cfg.forward.latency_ms,
+                netem_cfg.seed,
+            );
         }
 
         if ui.button("EXPORT CSV").clicked() && !engine.benchmark_results.is_empty() {
@@ -747,7 +944,11 @@ pub fn render_benchmarks_view(
         }
 
         if !export_status.is_empty() {
-            ui.label(RichText::new(export_status.as_str()).size(10.0).color(GREEN));
+            ui.label(
+                RichText::new(export_status.as_str())
+                    .size(10.0)
+                    .color(GREEN),
+            );
         }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -808,7 +1009,12 @@ pub fn render_benchmarks_view(
             ui.label(RichText::new("RESULT MATRIX").size(10.0).color(DIM));
             ui.separator();
             let losses = [0.0, 1.0, 2.0, 5.0, 10.0, 20.0];
-            let protos = ["STOP-AND-WAIT", "GO-BACK-N", "SELECTIVE REPEAT", "SR + RENO CC"];
+            let protos = [
+                "STOP-AND-WAIT",
+                "GO-BACK-N",
+                "SELECTIVE REPEAT",
+                "SR + RENO CC",
+            ];
 
             egui::Grid::new("bench_matrix")
                 .num_columns(7)
@@ -817,17 +1023,21 @@ pub fn render_benchmarks_view(
                 .show(ui, |ui| {
                     ui.label(RichText::new("PROTOCOL").size(10.0).color(DIM).strong());
                     for l in losses {
-                        ui.label(RichText::new(format!("{l:.0}%")).size(10.0).color(DIM).strong());
+                        ui.label(
+                            RichText::new(format!("{l:.0}%"))
+                                .size(10.0)
+                                .color(DIM)
+                                .strong(),
+                        );
                     }
                     ui.end_row();
 
                     for proto in protos {
                         ui.label(RichText::new(proto).size(10.0).color(TEXT));
                         for l in losses {
-                            let cell = engine
-                                .benchmark_results
-                                .iter()
-                                .find(|r| r.protocol_label == proto && (r.loss_pct - l).abs() < 0.01);
+                            let cell = engine.benchmark_results.iter().find(|r| {
+                                r.protocol_label == proto && (r.loss_pct - l).abs() < 0.01
+                            });
                             let txt = match cell {
                                 Some(r) if r.success => match metric {
                                     BenchMetric::Goodput => format!("{:.0}", r.goodput_kbps),
