@@ -11,3 +11,6 @@ serde.workspace = true
 rand.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+
+[dev-dependencies]
+protoforge-core = { path = "../protoforge-core" }
