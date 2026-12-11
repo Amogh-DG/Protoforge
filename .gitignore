@@ -1,0 +1,20 @@
+# Target
+/target/
+**/*.rs.bk
+Cargo.lock.bak
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Generated artifacts & temporary test outputs
+/received/
+/tmp/
+*.tmp
+*.log
+
+# Keep benchmark outputs in experiments/results/ tracked if desired, ignore ad-hoc scratch
+/scratch/

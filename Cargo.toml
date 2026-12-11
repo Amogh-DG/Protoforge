@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/protoforge-wire",
+    "crates/protoforge-core",
+    "crates/protoforge-netem",
+    "crates/protoforge-lab",
+    "crates/protoforge-cli",
+    "crates/protoforge-ui",
+]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2021"
+license = "MIT"
+authors = ["ProtoForge VTU Mini-Project Team"]
+repository = "https://local/protoforge"
+
+[workspace.dependencies]
+tokio = { version = "1.43", features = ["full"] }
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+crc32fast = "1.4"
+sha2 = "0.10"
+rand = { version = "0.8", features = ["small_rng"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+thiserror = "2.0"
+eframe = "0.30"
+egui = "0.30"
+egui_plot = "0.30"
+criterion = { version = "0.5", features = ["html_reports"] }
+csv = "1.3"
+hex = "0.4"
+chrono = { version = "0.4", features = ["serde"] }
