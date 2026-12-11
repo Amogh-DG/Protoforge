@@ -206,7 +206,7 @@ impl LabEngine {
         self.msg_rx = Some(ui_rx);
 
         self.rt.spawn(async move {
-            let loss_rates = [0.0, 1.0, 2.0, 5.0, 10.0, 20.0];
+            let loss_rates = [0.0, 1.0, 2.0, 5.0, 10.0, 15.0, 20.0];
             let protocols = [
                 (
                     "STOP-AND-WAIT",

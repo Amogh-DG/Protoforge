@@ -1,0 +1,2 @@
+JetBrains Mono (Nerd Fonts patched, NL / Mono variants) is licensed under the SIL Open Font License 1.1.
+https://github.com/JetBrains/JetBrainsMono/blob/master/OFL.txt

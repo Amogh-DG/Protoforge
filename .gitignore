@@ -18,3 +18,5 @@ desktop.ini
 
 # Keep benchmark outputs in experiments/results/ tracked if desired, ignore ad-hoc scratch
 /scratch/
+/scripts
+/screenshots

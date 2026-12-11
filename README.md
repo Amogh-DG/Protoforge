@@ -56,8 +56,4 @@ cargo run --release -p protoforge-cli -- gui
 
 ## Documentation
 - [PROTOCOL.md](PROTOCOL.md) — `PFv1` binary packet format and state machines
-- [ARCHITECTURE.md](ARCHITECTURE.md) — Crate architecture and data flow
-- [RESEARCH.md](RESEARCH.md) — Literature foundation (RFC 768, 5681, 6298, 9000, 9002, 9293; Van Jacobson 1988)
-- [TESTING.md](TESTING.md) — Automated test suite and QA verification results
 - [BENCHMARKS.md](BENCHMARKS.md) — Experimental evaluation and Criterion microbenchmarks
-- [DECISIONS.md](DECISIONS.md) — Architectural decision records

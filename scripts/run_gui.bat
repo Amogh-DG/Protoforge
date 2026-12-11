@@ -1,7 +1,5 @@
 @echo off
 cd /d "%~dp0.."
-if not exist "target\release\protoforge-cli.exe" (
-    echo Building release binary...
-    cargo build --release
-)
+cargo build --release -p protoforge-cli
+if errorlevel 1 exit /b 1
 start "" "target\release\protoforge-cli.exe" gui
