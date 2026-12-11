@@ -312,7 +312,10 @@ pub async fn run_representative_suite(
                     trial_index: t,
                 };
                 let r = run_single_trial(&cfg).await;
-                println!("  [loss={loss}%] {} trial {t}: ok={} goodput={:.1} kbps retx={}", r.protocol_label, r.success, r.goodput_kbps, r.retransmissions);
+                println!(
+                    "  [loss={loss}%] {} trial {t}: ok={} goodput={:.1} kbps retx={}",
+                    r.protocol_label, r.success, r.goodput_kbps, r.retransmissions
+                );
                 results.push(r);
             }
         }

@@ -8,7 +8,7 @@ pub const TEXT: Color32 = Color32::from_rgb(0xD6, 0xD2, 0xC4);
 pub const DIM: Color32 = Color32::from_rgb(0x8F, 0x8C, 0x80);
 
 pub const EMBER: Color32 = Color32::from_rgb(0xFF, 0x7A, 0x2F);
-pub const EMBER_DIM: Color32 = Color32::from_rgba_premultiplied(0xFF, 0x7A, 0x2F, 36);
+pub const EMBER_DIM: Color32 = Color32::from_rgb(0x2E, 0x1A, 0x0E);
 pub const BLUE: Color32 = Color32::from_rgb(0x86, 0xB7, 0xD4);
 pub const GREEN: Color32 = Color32::from_rgb(0x9B, 0xCF, 0x86);
 pub const YELLOW: Color32 = Color32::from_rgb(0xE8, 0xC5, 0x47);
@@ -46,6 +46,7 @@ pub fn apply_protoforge_theme(ctx: &egui::Context) {
 
     visuals.selection.bg_fill = EMBER_DIM;
     visuals.selection.stroke = Stroke::new(1.0_f32, EMBER);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, EMBER);
     visuals.window_rounding = Rounding::ZERO;
     visuals.window_stroke = Stroke::new(1.0_f32, HAIRLINE);
 

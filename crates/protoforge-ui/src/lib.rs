@@ -355,9 +355,11 @@ impl eframe::App for ProtoForgeApp {
                 .frame(
                     egui::Frame::none()
                         .fill(BG)
-                        .inner_margin(egui::Margin::same(6.0)),
+                        .inner_margin(egui::Margin::same(8.0)),
                 )
                 .show(ctx, |ui| {
+                    // Align top edge of Packet Inspector with the SENDER (UDP) / Capture Table box
+                    ui.add_space(31.0);
                     let selected = self
                         .selected_pkt_id
                         .and_then(|id| self.engine.packets.iter().find(|p| p.id == id))
