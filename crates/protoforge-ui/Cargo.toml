@@ -11,7 +11,6 @@ protoforge-netem = { path = "../protoforge-netem" }
 protoforge-lab = { path = "../protoforge-lab" }
 eframe.workspace = true
 egui.workspace = true
-egui_plot.workspace = true
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true

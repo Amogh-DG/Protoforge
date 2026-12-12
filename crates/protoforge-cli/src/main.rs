@@ -273,7 +273,8 @@ async fn run(cli: Cli) -> Result<(), Box<dyn std::error::Error>> {
             );
         }
         Commands::Gui => {
-            protoforge_ui::run_gui().map_err(|e| format!("GUI error: {e}"))?;
+            // The GUI owns its own Tokio runtime; block_in_place lets it be dropped on exit without panicking.
+            tokio::task::block_in_place(protoforge_ui::run_gui).map_err(|e| format!("GUI error: {e}"))?;
         }
     }
     Ok(())
