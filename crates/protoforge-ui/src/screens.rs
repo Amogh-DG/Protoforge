@@ -528,7 +528,12 @@ impl App {
         if button(ui, Rect::from_min_size(pos2(left.left() + S3 + bw + S2, by), vec2(bw, 40.0)), "ABORT", false, self.engine.running).clicked() {
             self.engine.abort();
         }
-        let pr = Rect::from_min_size(pos2(left.left() + S3, by + 52.0), vec2(lw - 2.0 * S3 - 76.0, 34.0));
+        let mut on = self.pfv1;
+        toggle(ui, Rect::from_min_size(pos2(left.left() + S3, by + 48.0), vec2(lw - 2.0 * S3, 22.0)), "PFv1 reliability", if on { "on" } else { "plain UDP" }, &mut on, "pfv1");
+        if !self.engine.running {
+            self.pfv1 = on;
+        }
+        let pr = Rect::from_min_size(pos2(left.left() + S3, by + 80.0), vec2(lw - 2.0 * S3 - 76.0, 34.0));
         p.rect_filled(pr, rr(4.0), Color32::from_rgb(0x0A, 0x0D, 0x12));
         caps(&p, pr.left_center() + vec2(S3, 0.0), Align2::LEFT_CENTER, "PATH", 9.0, MUTE, 1.4);
         ui.put(
@@ -568,7 +573,7 @@ impl App {
         let rtx = self.d.pk.iter().filter(|k| k.kind == Kind::Data && k.retx > 0 && k.t_send <= now).count();
         let pct = acked as f64 / nseg as f64 * 100.0;
         let eta = if pct > 1.0 { now * (100.0 - pct) / pct } else { 0.0 };
-        let cells: [(&str, String, &str, String, Option<(&Vec<f64>, f64, Color32)>); 6] = [
+        let mut cells: [(&str, String, &str, String, Option<(&Vec<f64>, f64, Color32)>); 6] = [
             ("PROGRESS", format!("{pct:.1}"), "%", format!("{acked} / {nseg} segments"), Some((&prog, nseg as f64, AMBER))),
             ("GOODPUT", format!("{cur:.0}"), "kbit/s", format!("peak {:.0}", gv.iter().cloned().fold(0.0, f64::max)), Some((&gv, nice_max(mx(&gv)), DATA))),
             ("ELAPSED", format!("{now:.2}"), "s", "session clock".into(), None),
@@ -576,6 +581,21 @@ impl App {
             ("RETRANSMITS", format!("{rtx}"), "pkts", format!("{:.1}% of data", rtx as f64 / sent.max(1) as f64 * 100.0), Some((&rv, nice_max(mx(&rv)), RETX))),
             ("ETA", format!("{eta:.1}"), "s", "at current rate".into(), None),
         ];
+        // plain UDP has no packet events or acks, so these come from the run's own counters
+        if let Some(u) = self.engine.udp.as_ref().filter(|_| self.engine.udp_run) {
+            let (total, sent, ok) = (u.map.len(), self.engine.stats.packets_sent as usize, u.intact());
+            let pct = sent as f64 / total.max(1) as f64 * 100.0;
+            let rate = if u.secs > 0.0 { ok as f64 * 8.192 / u.secs } else { 0.0 };
+            let eta = if self.engine.running && pct > 1.0 { now * (100.0 - pct) / pct } else { 0.0 };
+            cells = [
+                ("SENT OFF", format!("{pct:.1}"), "%", format!("{sent} / {total} chunks"), None),
+                ("GOODPUT", format!("{rate:.0}"), "kbit/s", "intact data only".into(), None),
+                ("ELAPSED", format!("{now:.2}"), "s", "session clock".into(), None),
+                ("SENT", format!("{sent}"), "pkts", "no acks in plain UDP".into(), None),
+                ("ARRIVED INTACT", format!("{ok}"), "pkts", "no retransmits".into(), None),
+                ("ETA", format!("{eta:.1}"), "s", "at current rate".into(), None),
+            ];
+        }
         let cw = kp.width() / 6.0;
         for (i, (l, v, u, sub, sp)) in cells.iter().enumerate() {
             let c0 = kp.left() + i as f32 * cw + S4;
@@ -595,6 +615,10 @@ impl App {
         let bottom_h = 190.0;
         let sm = Rect::from_min_max(pos2(right.left(), kp.bottom() + S3), pos2(right.right(), right.bottom() - bottom_h - S3));
         panel(&p, sm);
+        let picked = self.selected_file.as_deref().map(crate::engine::file_name);
+        if self.engine.udp.as_ref().is_some_and(|u| Some(&u.name) == picked.as_ref()) {
+            self.compare(&p, sm);
+        } else {
         caps(&p, sm.left_top() + vec2(S4, 20.0), Align2::LEFT_CENTER, "SEGMENT MAP", 10.0, DIM, 1.8);
         let gap = 3.0;
         let (avail_w, avail_h) = (sm.width() - 2.0 * S4, sm.height() - 44.0 - 44.0);
@@ -656,6 +680,8 @@ impl App {
             tip(&p, q, sm, &format!("segment {i}"), &[(DATA, "first sent".into(), if s.first_send <= now { format!("{:.3} s", s.first_send) } else { "—".into() }), (RETX, "retransmits".into(), rn.to_string()), (ACK, "acked".into(), if s.done <= now { format!("{:.3} s", s.done) } else { "—".into() })]);
         }
 
+        }
+
         // bottom: throughput + integrity
         let by0 = sm.bottom() + S3;
         let iw = 340.0;
@@ -690,6 +716,60 @@ impl App {
         }
         if let Some(err) = &self.engine.last_error {
             txt(&p, pos2(ip.left() + S4, ip.bottom() - 18.0), Align2::LEFT_CENTER, format!("error: {err}"), 11.0, LOST);
+        }
+    }
+
+    /// Plain UDP and PFv1 runs of the same file, side by side.
+    fn compare(&self, p: &Painter, r: Rect) {
+        let udp = self.engine.udp.clone().unwrap_or_default();
+        // while PFv1 is still sending, fill its map from the acks (segment 0 is the file header)
+        let live = self.engine.running && !self.engine.udp_run;
+        let pfv1 = if live {
+            let map = self.d.seg.iter().skip(1).map(|s| u8::from(s.done <= self.now)).collect();
+            Some(crate::engine::RunResult { name: udp.name.clone(), map, resends: self.engine.stats.retransmissions, secs: self.now, net: String::new(), done: false })
+        } else {
+            self.engine.pfv1.clone().filter(|x| x.name == udp.name)
+        };
+        let w = (r.width() - 3.0 * S4) / 2.0;
+        for (i, (title, run)) in [("PLAIN UDP", Some(udp)), ("UDP + PFv1", pfv1)].into_iter().enumerate() {
+            let c = Rect::from_min_size(r.min + vec2(S4 + i as f32 * (w + S4), 10.0), vec2(w, r.height() - 20.0));
+            caps(p, c.left_top() + vec2(0.0, 10.0), Align2::LEFT_CENTER, title, 11.0, HI, 1.8);
+            let Some(run) = run else {
+                txt(p, c.center(), Align2::CENTER_CENTER, "Turn PFv1 on and press START TRANSFER", 13.0, DIM);
+                continue;
+            };
+            num(p, c.right_top() + vec2(0.0, 10.0), Align2::RIGHT_CENTER, &run.net, 10.0, MUTE);
+            let (n, ok) = (run.map.len(), run.intact());
+            let (verdict, col) = if !run.done {
+                ("sending…", AMBER)
+            } else if ok == n {
+                ("FILE INTACT", ACK)
+            } else {
+                ("FILE BROKEN", LOST)
+            };
+            txt(p, c.left_top() + vec2(0.0, 36.0), Align2::LEFT_CENTER, verdict, 18.0, col);
+            num(p, c.left_top() + vec2(0.0, 62.0), Align2::LEFT_CENTER, format!("{ok} / {n} chunks intact  ·  {} resends  ·  {:.2} s", run.resends, run.secs), 11.0, TEXT);
+            // one square per chunk, shrunk until the whole file fits
+            let area = Rect::from_min_max(c.min + vec2(0.0, 80.0), c.max);
+            let cell = (area.width() * area.height() / n.max(1) as f32).sqrt().clamp(2.0, 18.0);
+            let mut cell = cell;
+            while cell > 2.0 && (n as f32 / (area.width() / cell).floor()).ceil() * cell > area.height() {
+                cell -= 0.5;
+            }
+            let cols = ((area.width() / cell).floor() as usize).max(1);
+            for (k, state) in run.map.iter().enumerate() {
+                let q = Rect::from_min_size(area.min + vec2((k % cols) as f32 * cell, (k / cols) as f32 * cell), vec2(cell - 1.0, cell - 1.0));
+                if q.bottom() > area.bottom() {
+                    break;
+                }
+                let fill = match state {
+                    1 => DATA,
+                    2 => CRC,
+                    _ if run.done => LOST,
+                    _ => Color32::from_rgb(0x16, 0x1D, 0x27),
+                };
+                p.rect_filled(q, 1.0, fill);
+            }
         }
     }
 

@@ -61,6 +61,8 @@ pub struct App {
     pub selected_file: Option<PathBuf>,
     pub custom_path: String,
     pub export_status: String,
+    /// Transfer screen: send with PFv1 (on) or as plain UDP (off)
+    pub pfv1: bool,
     did_maximize: bool,
     started: std::time::Instant,
 }
@@ -94,6 +96,7 @@ impl Default for App {
             selected_file: default_file.exists().then_some(default_file),
             custom_path: String::new(),
             export_status: String::new(),
+            pfv1: true,
             did_maximize: false,
             started: std::time::Instant::now(),
         }
@@ -170,6 +173,13 @@ impl App {
     pub fn start(&mut self) {
         self.started = std::time::Instant::now();
         let file = if self.tab == 1 { self.selected_file.clone().filter(|p| p.exists()) } else { None };
+        if self.tab == 1 && !self.pfv1 {
+            if let Some(f) = file {
+                self.follow = true;
+                self.engine.start_udp(self.netem_cfg.clone(), f);
+            }
+            return;
+        }
         self.follow = true;
         self.sel_id = None;
         self.scroll = 0.0;
@@ -330,6 +340,8 @@ impl App {
         let resp = hit(ui, rr_, "reset");
         if resp.clicked() {
             self.engine.reset();
+            self.engine.udp = None;
+            self.engine.pfv1 = None;
             self.sel_id = None;
             self.follow = true;
             self.now = 0.0;
@@ -369,6 +381,7 @@ impl App {
             ReliabilityMode::GoBackN => "GO-BACK-N",
             ReliabilityMode::SelectiveRepeat => "SELECTIVE REPEAT",
         };
+        let mode = if self.engine.udp_run { "PLAIN UDP" } else { mode };
         if st_label.is_empty() {
             caps(&p, pill.left_center() + vec2(30.0, 0.0), Align2::LEFT_CENTER, mode, 9.5, TEXT, 1.2);
         } else {
@@ -398,7 +411,8 @@ impl App {
                 ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
             }
             p.rect_filled(tr, rr(4.0), RAISE);
-            let frac = if live { (self.engine.stats.segments_acked as f64 / self.d.nseg as f64).min(1.0) } else { self.now / self.d.tmax };
+            let done = if self.engine.udp_run { self.engine.stats.packets_sent } else { u64::from(self.engine.stats.segments_acked) };
+            let frac = if live { (done as f64 / self.d.nseg as f64).min(1.0) } else { self.now / self.d.tmax };
             let fx = tr.left() + tr.width() * frac as f32;
             p.rect_filled(Rect::from_min_max(tr.min, pos2(fx, tr.bottom())), rr(4.0), a(AMBER, 70));
             for k in self.d.pk.iter().filter(|k| !live && k.kind == Kind::Data && (k.lost || k.crc_fail)) {
@@ -455,6 +469,11 @@ impl App {
         let tx = b.min.x + 96.0;
         toggle(ui, Rect::from_min_size(pos2(tx, b.min.y + 62.0), vec2(b.right() - tx - S3, 22.0)), "Flow control", "rwnd", &mut self.t_cfg.flow_control_enabled, "fc");
         toggle(ui, Rect::from_min_size(pos2(tx, b.min.y + 94.0), vec2(b.right() - tx - S3, 22.0)), "Congestion", "Reno", &mut self.t_cfg.congestion_control_enabled, "cc");
+
+        if self.tab == 1 && !self.pfv1 {
+            p.rect_filled(m1, rr(5.0), a(BG, 215));
+            caps(&p, m1.center(), Align2::CENTER_CENTER, "NOT USED BY PLAIN UDP", 10.0, TEXT, 1.4);
+        }
 
         // CHANNEL
         let y2 = m1.bottom() + S2;
