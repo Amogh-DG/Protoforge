@@ -17,6 +17,14 @@ use std::path::PathBuf;
 
 pub const TABS: [&str; 5] = ["LAB", "TRANSFER", "PACKETS", "METRICS", "BENCHMARKS"];
 
+const SPEEDS: [f64; 3] = [0.1, 0.5, 1.0];
+
+/// Advances a replaying playhead; the flag turns false once it reaches the end (no loop).
+fn replay_step(now: f64, end: f64, dt: f64, speed: f64) -> (f64, bool) {
+    let next = now + dt * speed;
+    if next < end { (next, true) } else { (end, false) }
+}
+
 /// Launches the ProtoForge native desktop application.
 pub fn run_gui() -> Result<(), eframe::Error> {
     let options = eframe::NativeOptions {
@@ -49,6 +57,9 @@ pub struct App {
     /// playhead (seconds into the session); follows the live edge until the user scrubs back
     pub now: f64,
     pub follow: bool,
+    replaying: bool,
+    /// index into `SPEEDS`
+    speed: usize,
     pub sel_id: Option<u64>,
     pub sel: usize,
     pub hov: Option<f64>,
@@ -84,6 +95,8 @@ impl Default for App {
             synthetic_segments: 400,
             now: 0.0,
             follow: true,
+            replaying: false,
+            speed: 1,
             sel_id: None,
             sel: 0,
             hov: None,
@@ -171,6 +184,7 @@ impl App {
 
     /// Starts a real session. Only ever called from a button/key press: nothing autoplays.
     pub fn start(&mut self) {
+        self.replaying = false;
         self.started = std::time::Instant::now();
         let file = if self.tab == 1 { self.selected_file.clone().filter(|p| p.exists()) } else { None };
         if self.tab == 1 && !self.pfv1 {
@@ -184,6 +198,17 @@ impl App {
         self.sel_id = None;
         self.scroll = 0.0;
         self.engine.start_session(self.t_cfg.clone(), self.netem_cfg.clone(), file, self.synthetic_segments);
+    }
+
+    /// Replays the finished session from the playhead, or from the start if it is at the end.
+    fn toggle_replay(&mut self) {
+        self.replaying = !self.replaying;
+        if self.replaying {
+            if self.now >= self.d.end - 0.02 * self.d.tmax {
+                self.now = 0.0;
+            }
+            self.follow = false;
+        }
     }
 
     fn toggle_run(&mut self) {
@@ -344,6 +369,7 @@ impl App {
             self.engine.pfv1 = None;
             self.sel_id = None;
             self.follow = true;
+            self.replaying = false;
             self.now = 0.0;
         }
         p.rect_filled(rr_, rr(5.0), if resp.hovered() { HOVER } else { RAISE });
@@ -356,7 +382,19 @@ impl App {
             .collect();
         p.add(Shape::line(arc, Stroke::new(1.6_f32, TEXT)));
         p.add(Shape::convex_polygon(vec![c + vec2(5.0, -9.0), c + vec2(10.5, -4.0), c + vec2(3.0, -3.0)], TEXT, Stroke::NONE));
-        x = rr_.right() + S6;
+        x = rr_.right() + S2;
+
+        // slow-motion replay of the finished session
+        let br = Rect::from_min_size(pos2(x, cy - 18.0), vec2(76.0, 36.0));
+        let can = !self.engine.running && !self.d.pk.is_empty();
+        if button(ui, br, if self.replaying { "STOP" } else { "REPLAY" }, self.replaying, can).clicked() {
+            self.toggle_replay();
+        }
+        let sr = Rect::from_min_size(pos2(br.right() + S2, cy - 14.0), vec2(132.0, 28.0));
+        if let Some(i) = segmented(ui, sr, &["0.1×", "0.5×", "1×"], self.speed, "replay_speed") {
+            self.speed = i;
+        }
+        x = sr.right() + S6;
 
         // time readout
         caps(&p, pos2(x, cy - 12.0), Align2::LEFT_CENTER, "ELAPSED", 8.5, MUTE, 1.5);
@@ -604,7 +642,12 @@ impl eframe::App for App {
         }
         self.engine.poll();
         self.refresh_data();
-        if self.engine.running || self.engine.bench_running {
+        if self.replaying {
+            let dt = f64::from(ctx.input(|i| i.stable_dt).min(0.1));
+            (self.now, self.replaying) = replay_step(self.now, self.d.end, dt, SPEEDS[self.speed]);
+            self.follow = !self.replaying;
+        }
+        if self.replaying || self.engine.running || self.engine.bench_running {
             ctx.request_repaint();
         }
         if !ctx.wants_keyboard_input() {
@@ -638,5 +681,16 @@ impl eframe::App for App {
             self.sel_id = self.d.pk.get(self.sel).map(|k| k.id);
         }
         self.resize_edges(ctx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::replay_step;
+
+    #[test]
+    fn replay_is_scaled_and_stops_at_the_end() {
+        assert_eq!(replay_step(1.0, 10.0, 0.5, 0.5), (1.25, true));
+        assert_eq!(replay_step(9.9, 10.0, 0.5, 1.0), (10.0, false));
     }
 }
